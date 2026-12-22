@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ToddlerMusicPlayroom" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.ToddlerMusicPlayroom.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#FFF9C4</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_playroom</item>
+        <item name="postSplashScreenTheme">@style/Theme.ToddlerMusicPlayroom</item>
+    </style>
+</resources>
