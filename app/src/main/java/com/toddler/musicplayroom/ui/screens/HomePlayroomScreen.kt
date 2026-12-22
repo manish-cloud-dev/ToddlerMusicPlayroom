@@ -24,9 +24,17 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Piano
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 enum class PlayroomDestination {
     XYLOPHONE, DRUMS, SYNTH, PIANO
@@ -63,6 +72,21 @@ fun HomePlayroomScreen(
         label = "pulseB"
     )
 
+    var timerSeconds by remember { mutableIntStateOf(5 * 60) }
+    var timerRunning by remember { mutableStateOf(false) }
+
+    LaunchedEffect(timerRunning) {
+        while (timerRunning && timerSeconds > 0) {
+            delay(1_000)
+            if (timerRunning && timerSeconds > 0) {
+                timerSeconds--
+            }
+        }
+        if (timerRunning && timerSeconds == 0) {
+            timerRunning = false
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -75,6 +99,34 @@ fun HomePlayroomScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Play timer",
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = "%d:%02d".format(timerSeconds / 60, timerSeconds % 60)
+            )
+            Button(
+                onClick = { timerRunning = !timerRunning },
+                enabled = timerSeconds > 0
+            ) {
+                Text(if (timerRunning) "Pause" else "Start")
+            }
+            OutlinedButton(
+                onClick = {
+                    timerRunning = false
+                    timerSeconds = 5 * 60
+                }
+            ) {
+                Text("Reset")
+            }
+        }
+
+        Row(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
@@ -86,7 +138,9 @@ fun HomePlayroomScreen(
                 icon = Icons.Rounded.MusicNote,
                 scaleAnim = pulseA,
                 isXylophoneArt = true,
-                onTouchDown = { onSelectDestination(PlayroomDestination.XYLOPHONE) },
+                onTouchDown = {
+                    onSelectDestination(PlayroomDestination.XYLOPHONE)
+                },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
@@ -97,12 +151,15 @@ fun HomePlayroomScreen(
                 icon = Icons.Rounded.Pets,
                 scaleAnim = pulseB,
                 isXylophoneArt = false,
-                onTouchDown = { onSelectDestination(PlayroomDestination.DRUMS) },
+                onTouchDown = {
+                    onSelectDestination(PlayroomDestination.DRUMS)
+                },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
             )
         }
+
         Row(
             modifier = Modifier
                 .weight(1f)
@@ -115,7 +172,9 @@ fun HomePlayroomScreen(
                 icon = Icons.Rounded.AutoAwesome,
                 scaleAnim = pulseB,
                 isXylophoneArt = false,
-                onTouchDown = { onSelectDestination(PlayroomDestination.SYNTH) },
+                onTouchDown = {
+                    onSelectDestination(PlayroomDestination.SYNTH)
+                },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
@@ -126,7 +185,9 @@ fun HomePlayroomScreen(
                 icon = Icons.Rounded.Piano,
                 scaleAnim = pulseA,
                 isXylophoneArt = false,
-                onTouchDown = { onSelectDestination(PlayroomDestination.PIANO) },
+                onTouchDown = {
+                    onSelectDestination(PlayroomDestination.PIANO)
+                },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
@@ -161,13 +222,22 @@ private fun PlayroomCard(
     ) {
         if (isXylophoneArt) {
             Canvas(modifier = Modifier.size(130.dp)) {
-                val colors = listOf(Color(0xFFFFEB3B), Color(0xFF4CAF50), Color(0xFF29B6F6), Color(0xFFAB47BC))
+                val colors = listOf(
+                    Color(0xFFFFEB3B),
+                    Color(0xFF4CAF50),
+                    Color(0xFF29B6F6),
+                    Color(0xFFAB47BC)
+                )
                 val barW = size.width / 5f
-                colors.forEachIndexed { idx, c ->
+
+                colors.forEachIndexed { idx, color ->
                     val hRatio = 1f - idx * 0.14f
                     drawRoundRect(
-                        color = c,
-                        topLeft = Offset(idx * (barW * 1.25f), size.height * (1f - hRatio) / 2f),
+                        color = color,
+                        topLeft = Offset(
+                            idx * (barW * 1.25f),
+                            size.height * (1f - hRatio) / 2f
+                        ),
                         size = Size(barW, size.height * hRatio),
                         cornerRadius = CornerRadius(18f, 18f)
                     )
