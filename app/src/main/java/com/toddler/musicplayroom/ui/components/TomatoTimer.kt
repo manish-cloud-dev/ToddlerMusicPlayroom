@@ -38,7 +38,7 @@ fun TomatoTimer(modifier: Modifier = Modifier) {
 
     LaunchedEffect(isRunning) {
         while (isRunning && seconds > 0) {
-            delay(1\_000)
+            delay(1_000)
             if (isRunning && seconds > 0) seconds--
         }
         if (isRunning && seconds == 0) isRunning = false
