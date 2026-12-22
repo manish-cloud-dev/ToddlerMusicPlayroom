@@ -24,17 +24,9 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Piano
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,7 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
+import com.toddler.musicplayroom.ui.components.TomatoTimer
 
 enum class PlayroomDestination {
     XYLOPHONE, DRUMS, SYNTH, PIANO
@@ -58,34 +50,19 @@ enum class PlayroomDestination {
 fun HomePlayroomScreen(
     onSelectDestination: (PlayroomDestination) -> Unit
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "cardBounce")
-    val pulseA by infiniteTransition.animateFloat(
+    val transition = rememberInfiniteTransition(label = "cardBounce")
+    val pulseA by transition.animateFloat(
         initialValue = 0.97f,
         targetValue = 1.03f,
         animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse),
         label = "pulseA"
     )
-    val pulseB by infiniteTransition.animateFloat(
+    val pulseB by transition.animateFloat(
         initialValue = 1.03f,
         targetValue = 0.97f,
         animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse),
         label = "pulseB"
     )
-
-    var timerSeconds by remember { mutableIntStateOf(5 * 60) }
-    var timerRunning by remember { mutableStateOf(false) }
-
-    LaunchedEffect(timerRunning) {
-        while (timerRunning && timerSeconds > 0) {
-            delay(1_000)
-            if (timerRunning && timerSeconds > 0) {
-                timerSeconds--
-            }
-        }
-        if (timerRunning && timerSeconds == 0) {
-            timerRunning = false
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -96,40 +73,12 @@ fun HomePlayroomScreen(
                 )
             )
             .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = "Play timer",
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = "%d:%02d".format(timerSeconds / 60, timerSeconds % 60)
-            )
-            Button(
-                onClick = { timerRunning = !timerRunning },
-                enabled = timerSeconds > 0
-            ) {
-                Text(if (timerRunning) "Pause" else "Start")
-            }
-            OutlinedButton(
-                onClick = {
-                    timerRunning = false
-                    timerSeconds = 5 * 60
-                }
-            ) {
-                Text("Reset")
-            }
-        }
+        TomatoTimer()
 
         Row(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             PlayroomCard(
@@ -141,9 +90,7 @@ fun HomePlayroomScreen(
                 onTouchDown = {
                     onSelectDestination(PlayroomDestination.XYLOPHONE)
                 },
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                modifier = Modifier.weight(1f).fillMaxHeight()
             )
             PlayroomCard(
                 bgColor = Color(0xFF4CAF50),
@@ -154,16 +101,12 @@ fun HomePlayroomScreen(
                 onTouchDown = {
                     onSelectDestination(PlayroomDestination.DRUMS)
                 },
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                modifier = Modifier.weight(1f).fillMaxHeight()
             )
         }
 
         Row(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             PlayroomCard(
@@ -175,22 +118,18 @@ fun HomePlayroomScreen(
                 onTouchDown = {
                     onSelectDestination(PlayroomDestination.SYNTH)
                 },
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                modifier = Modifier.weight(1f).fillMaxHeight()
             )
             PlayroomCard(
                 bgColor = Color(0xFFFF9800),
-                accentColor = Color(0xFFFFFFFF),
+                accentColor = Color.White,
                 icon = Icons.Rounded.Piano,
                 scaleAnim = pulseA,
                 isXylophoneArt = false,
                 onTouchDown = {
                     onSelectDestination(PlayroomDestination.PIANO)
                 },
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                modifier = Modifier.weight(1f).fillMaxHeight()
             )
         }
     }
@@ -221,24 +160,24 @@ private fun PlayroomCard(
             }
     ) {
         if (isXylophoneArt) {
-            Canvas(modifier = Modifier.size(130.dp)) {
+            Canvas(Modifier.size(130.dp)) {
                 val colors = listOf(
                     Color(0xFFFFEB3B),
                     Color(0xFF4CAF50),
                     Color(0xFF29B6F6),
                     Color(0xFFAB47BC)
                 )
-                val barW = size.width / 5f
+                val barWidth = size.width / 5f
 
-                colors.forEachIndexed { idx, color ->
-                    val hRatio = 1f - idx * 0.14f
+                colors.forEachIndexed { index, color ->
+                    val heightRatio = 1f - index * 0.14f
                     drawRoundRect(
                         color = color,
                         topLeft = Offset(
-                            idx * (barW * 1.25f),
-                            size.height * (1f - hRatio) / 2f
+                            index * (barWidth * 1.25f),
+                            size.height * (1f - heightRatio) / 2f
                         ),
-                        size = Size(barW, size.height * hRatio),
+                        size = Size(barWidth, size.height * heightRatio),
                         cornerRadius = CornerRadius(18f, 18f)
                     )
                 }
