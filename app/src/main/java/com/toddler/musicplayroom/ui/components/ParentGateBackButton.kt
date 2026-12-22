@@ -42,14 +42,14 @@ fun ParentGateBackButton(
             .padding(14.dp)
             .size(64.dp)
             .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.28f))
+            .background(Color.Black.copy(alpha = 0.35f))
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     val holdJob = scope.launch {
                         progress.animateTo(
                             targetValue = 1f,
-                            animationSpec = tween(durationMillis = 2500, easing = LinearEasing)
+                            animationSpec = tween(durationMillis = 1000, easing = LinearEasing)
                         )
                         if (progress.value >= 0.99f) {
                             onBackConfirmed()
@@ -82,7 +82,7 @@ fun ParentGateBackButton(
         Icon(
             imageVector = Icons.Rounded.Home,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.85f),
+            tint = Color.White.copy(alpha = 0.9f),
             modifier = Modifier.size(30.dp)
         )
     }
