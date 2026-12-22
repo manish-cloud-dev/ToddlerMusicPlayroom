@@ -145,3 +145,112 @@ class ProceduralSoundEngine : SoundEngine {
             (sample * env * 13000.0).toInt().coerceIn(-32767, 32767).toShort()
         }
     }
+    override fun updateSynthVoice(pointerId: Int, normalizedY: Float, normalizedX: Float) {
+        if (synthVoices.size >= 5 && !synthVoices.containsKey(pointerId)) return
+        // Snap Y (0 = top/high, 1 = bottom/low) to 2 octaves of C Major Pentatonic (10 notes)
+        val extendedScale = doubleArrayOf(
+            1046.50, 880.00, 783.99, 659.25, 587.33,
+            523.25, 440.00, 392.00, 329.63, 261.63
+        )
+        val index = (normalizedY.coerceIn(0f, 0.999f) * extendedScale.size).toInt()
+        val targetFreq = extendedScale[index]
+        val vibrato = normalizedX.coerceIn(0f, 1f).toDouble()
+
+        val existing = synthVoices[pointerId]
+        if (existing != null) {
+            existing.freq = targetFreq
+            existing.vibratoMix = vibrato
+        } else {
+            synthVoices[pointerId] = SynthVoice(freq = targetFreq, vibratoMix = vibrato)
+        }
+    }
+
+    override fun stopSynthVoice(pointerId: Int) {
+        synthVoices.remove(pointerId)
+    }
+
+    override fun stopAllSynthVoices() {
+        synthVoices.clear()
+    }
+
+    private fun startSynthMixerThread() {
+        synthThread = Thread({
+            val minBufBytes = AudioTrack.getMinBufferSize(
+                sampleRate,
+                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT
+            ).coerceAtLeast(1024)
+
+            val streamTrack = AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(sampleRate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                )
+                .setBufferSizeInBytes(minBufBytes)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+                .build()
+
+            streamTrack.play()
+            val chunkSamples = 256
+            val buffer = ShortArray(chunkSamples)
+
+            while (isRunning) {
+                if (synthVoices.isEmpty()) {
+                    buffer.fill(0)
+                    streamTrack.write(buffer, 0, chunkSamples)
+                    continue
+                }
+
+                for (i in 0 until chunkSamples) {
+                    var mixed = 0.0
+                    for (voice in synthVoices.values) {
+                        voice.lfoPhase += 2.0 * PI * 6.5 / sampleRate
+                        val vibratoOffset = sin(voice.lfoPhase) * (14.0 * voice.vibratoMix)
+                        val instFreq = voice.freq + vibratoOffset
+                        voice.phase += 2.0 * PI * instFreq / sampleRate
+                        if (voice.phase > 2.0 * PI) voice.phase -= 2.0 * PI
+
+                        val pure = sin(voice.phase)
+                        val shimmer = sin(voice.phase * 2.0) * 0.45 * voice.vibratoMix
+                        mixed += (pure + shimmer)
+                    }
+                    buffer[i] = (mixed * 4500.0).toInt().coerceIn(-32767, 32767).toShort()
+                }
+                streamTrack.write(buffer, 0, chunkSamples)
+            }
+
+            try {
+                streamTrack.stop()
+                streamTrack.release()
+            } catch (_: Exception) {
+            }
+        }, "ToddlerSynthAudioThread").apply {
+            priority = Thread.MAX_PRIORITY
+            start()
+        }
+    }
+
+    override fun release() {
+        isRunning = false
+        synthVoices.clear()
+        activeOneShots.forEach {
+            try {
+                it.stop()
+                it.release()
+            } catch (_: Exception) {
+            }
+        }
+        activeOneShots.clear()
+        oneShotExecutor.shutdownNow()
+    }
+}
