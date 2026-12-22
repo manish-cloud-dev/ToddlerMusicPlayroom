@@ -5,7 +5,7 @@
         android:allowBackup="true"
         android:icon="@drawable/ic_launcher_playroom"
         android:roundIcon="@drawable/ic_launcher_playroom"
-        android:label="Toddler Music Playroom"
+        android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.ToddlerMusicPlayroom.Splash">
 
